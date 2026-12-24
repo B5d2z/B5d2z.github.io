@@ -10,7 +10,8 @@ const en = {
   'p2.desc': 'An interactive command-line downloader: pick the platform, paste the link, choose the quality, no commands to memorize. It ships a doctor command that checks your system, plus download history and saved settings.',
   'p.repo': 'Repository ↗',
   'stack.title': 'Stack',
-  'contact.title': "Let's build something"
+  'contact.title': "Let's build something",
+  'ayah.ref': 'Ta-Ha 20:114'
 };
 const ar = {};
 document.querySelectorAll('[data-i18n]').forEach(el => { ar[el.dataset.i18n] = el.innerHTML; });
@@ -44,14 +45,34 @@ const stages = [...document.querySelectorAll('.stage[data-stage]')];
 const railDots = [...document.querySelectorAll('.rail-dot')];
 const scrollCue = document.querySelector('.scroll-cue');
 const saduBg = document.querySelector('.sadu-bg');
+const ayahSection = document.querySelector('.ayah');
+const footEl = document.querySelector('.foot');
+function syncFootHeight() {
+  if (footEl) document.documentElement.style.setProperty('--foot-h', `${footEl.offsetHeight}px`);
+}
+syncFootHeight();
+if (footEl && 'ResizeObserver' in window) new ResizeObserver(syncFootHeight).observe(footEl);
+addEventListener('resize', syncFootHeight);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncFootHeight);
+function updateSceneFade() {
+  if (!ayahSection || forcedStage !== null) return;
+  const top = ayahSection.getBoundingClientRect().top;
+  const p = Math.max(0, Math.min(1, (innerHeight - top) / (innerHeight * 0.55)));
+  const eased = p * p * (3 - 2 * p);
+  document.documentElement.style.setProperty('--scene-o', (1 - eased).toFixed(3));
+  document.documentElement.classList.toggle('end-view', eased >= 0.999);
+}
+addEventListener('scroll', updateSceneFade, { passive: true });
+addEventListener('resize', updateSceneFade);
+updateSceneFade();
 
 const io = new IntersectionObserver(entries => entries.forEach(e => {
   if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
 }), { threshold: 0.12 });
-document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+document.querySelectorAll('.reveal,.ayah-reveal').forEach(el => io.observe(el));
 
 if (forcedStage !== null) {
-  document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+  document.querySelectorAll('.reveal,.ayah-reveal').forEach(el => el.classList.add('in'));
 }
 
 if (!reduceMotion && matchMedia('(hover: hover)').matches) {
@@ -136,7 +157,7 @@ function hasWebGL() {
 function useStatic() {
   if (canvas && canvas.parentNode) canvas.remove();
   document.body.classList.add('static-bg');
-  document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+  document.querySelectorAll('.reveal,.ayah-reveal').forEach(el => el.classList.add('in'));
 }
 
 let pointsP = null;
