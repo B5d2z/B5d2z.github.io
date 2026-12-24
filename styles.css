@@ -24,6 +24,7 @@ main,.nav,.foot,.stage-rail{position:relative;z-index:2}
 /* nav */
 .nav{position:fixed;top:0;inset-inline:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px clamp(20px,5vw,64px);
   background:rgba(12,13,17,.68);border-bottom:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.brand-avatar{border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--line-2)}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--en);font-weight:600;font-size:15px;letter-spacing:-.01em}
 .links{display:flex;gap:28px;font-size:14px;color:var(--muted)}
 .links a{transition:color .2s}

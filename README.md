@@ -7,7 +7,7 @@ Personal portfolio for B5t Alanzi (@B5d2z). Arabic (RTL) and English, with an in
 - `styles.css` — design system and layout
 - `main.js` — language toggle, live GitHub stats, scroll reveals, and the 3D scene
 - `assets/vendor/three.module.min.js` — Three.js r170, vendored so the site has no build step
-- `assets/profile.jpg`, `assets/favicon.svg`
+- `assets/profile.jpg`, `assets/avatar-64.png`, `assets/favicon-32.png`
 
 ## Publish on GitHub Pages
 1. Replace the contents of the `B5d2z.github.io` repository with these files (keep the folder structure).
