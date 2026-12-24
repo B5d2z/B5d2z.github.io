@@ -5,7 +5,6 @@ const forcedStage = params.has('stage') ? Math.max(0, Math.min(5, parseFloat(par
 const en = {
   'nav.work': 'Work', 'nav.stack': 'Stack', 'nav.contact': 'Contact',
   'hero.sr': 'B5t Alanzi — Developer',
-  'work.title': 'Selected work',
   'p1.desc': 'A desktop app in Arabic and English for training, testing, and exporting language models locally. Answer questions in your own words, and every reply becomes a training example you review before you train.',
   'p2.desc': 'An interactive command-line downloader: pick the platform, paste the link, choose the quality, no commands to memorize. It ships a doctor command that checks your system, plus download history and saved settings.',
   'p.repo': 'Repository ↗',
@@ -45,14 +44,6 @@ const railDots = [...document.querySelectorAll('.rail-dot')];
 const scrollCue = document.querySelector('.scroll-cue');
 const saduBg = document.querySelector('.sadu-bg');
 const ayahSection = document.querySelector('.ayah');
-const footEl = document.querySelector('.foot');
-function syncFootHeight() {
-  if (footEl) document.documentElement.style.setProperty('--foot-h', `${footEl.offsetHeight}px`);
-}
-syncFootHeight();
-if (footEl && 'ResizeObserver' in window) new ResizeObserver(syncFootHeight).observe(footEl);
-addEventListener('resize', syncFootHeight);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncFootHeight);
 function updateSceneFade() {
   if (!ayahSection || forcedStage !== null) return;
   const top = ayahSection.getBoundingClientRect().top;
