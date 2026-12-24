@@ -10,7 +10,6 @@ const en = {
   'p2.desc': 'An interactive command-line downloader: pick the platform, paste the link, choose the quality, no commands to memorize. It ships a doctor command that checks your system, plus download history and saved settings.',
   'p.repo': 'Repository ↗',
   'stack.title': 'Stack',
-  'contact.title': "Let's build something",
   'ayah.ref': 'Ta-Ha 20:114'
 };
 const ar = {};
