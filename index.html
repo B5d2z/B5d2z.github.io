@@ -14,6 +14,7 @@
   <meta name="theme-color" content="#0C0D11">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/thmanyahserifdisplay-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/shaheen-points.bin" as="fetch" type="application/octet-stream" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
@@ -22,14 +23,13 @@
 </head>
 <body>
   <canvas id="scene" aria-hidden="true"></canvas>
-  <div class="grain" aria-hidden="true"></div>
 
   <header class="nav">
     <a href="#top" class="brand" aria-label="الرئيسية">
       <img src="assets/favicon.svg" alt="" width="28" height="28">
-      <span class="mono">B5d2z</span>
+      <span>B5d2z</span>
     </a>
-    <nav class="links">
+    <nav class="links" aria-label="الأقسام">
       <a href="#work" data-i18n="nav.work">المشاريع</a>
       <a href="#stack" data-i18n="nav.stack">الأدوات</a>
       <a href="#contact" data-i18n="nav.contact">تواصل</a>
@@ -37,111 +37,120 @@
     <button class="lang" id="langToggle" type="button" aria-label="Switch language">EN</button>
   </header>
 
+  <nav class="stage-rail" aria-label="مراحل العرض">
+    <button type="button" class="rail-dot active" data-goto="0" aria-label="0"></button>
+    <button type="button" class="rail-dot" data-goto="1" aria-label="1"></button>
+    <button type="button" class="rail-dot" data-goto="2" aria-label="2"></button>
+    <button type="button" class="rail-dot" data-goto="3" aria-label="3"></button>
+    <button type="button" class="rail-dot" data-goto="4" aria-label="4"></button>
+    <button type="button" class="rail-dot" data-goto="5" aria-label="5"></button>
+  </nav>
+
   <main id="top">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="kicker"><span class="dot"></span><span data-i18n="hero.kicker">مطور سعودي · مفتوح المصدر</span></p>
-        <h1>
-          <span class="line" data-i18n="hero.l1">أبني ذكاءً</span>
-          <span class="line accent" data-i18n="hero.l2">تملكه أنت.</span>
-        </h1>
-        <p class="lead" data-i18n="hero.lead">أنا بدر. أكتب كود <bdi>C++</bdi> و <bdi>Python</bdi>، وأبني أدوات ذكاء اصطناعي ومشاريع مفتوحة المصدر تشتغل على جهازك، بالعربي والإنجليزي.</p>
-        <div class="cta">
-          <a class="btn primary" href="#work" data-i18n="hero.cta1">شوف المشاريع</a>
-          <a class="btn ghost" href="https://github.com/B5d2z" target="_blank" rel="noopener">GitHub ↗</a>
-        </div>
-      </div>
-      <div class="hero-meta mono">
-        <div><span class="k">bio</span><span class="v">C++ • Python • AI • Open Source</span></div>
-        <div><span class="k">repos</span><span class="v" id="repoCount">—</span></div>
-        <div><span class="k">x</span><span class="v">@B5d2z</span></div>
-      </div>
-      <a href="#work" class="scroll-hint mono" aria-hidden="true">scroll ↓</a>
+    <!-- Stage 0: Full-screen falcon -->
+    <section class="stage stage-hero" data-stage="0">
+      <h1 class="sr-only" data-i18n="hero.sr">بدر — B5t Alanzi</h1>
+      <a href="#flight" class="scroll-cue" aria-label="انزل للأسفل">
+        <span class="scroll-line"></span>
+        <span class="scroll-chevron"></span>
+      </a>
     </section>
 
-    <section id="work" class="section">
-      <div class="section-head">
-        <span class="idx mono">01</span>
-        <h2 data-i18n="work.title">مشاريع مختارة</h2>
-      </div>
+    <!-- Stage 1: Falcon rotates & spreads wings -->
+    <section id="flight" class="stage stage-flight" data-stage="1" aria-hidden="true"></section>
 
-      <article class="project reveal">
-        <div class="project-visual">
-          <img src="assets/made-in-ai.png" alt="Made in AI — Chat training" loading="lazy">
+    <!-- Stage 2: Neural network + MADE IN AI -->
+    <section id="work" class="stage stage-split stage-ai" data-stage="2">
+      <div class="stage-panel reveal">
+        <div class="section-head">
+          <h2 data-i18n="work.title">مشاريع مختارة</h2>
         </div>
-        <div class="project-body">
-          <div class="tags mono"><span>TypeScript</span><span>Electron</span><span>React</span><span>PyTorch</span></div>
-          <h3>MADE IN AI</h3>
-          <p class="tagline mono">Build your AI. Teach it. Own it.</p>
-          <p data-i18n="p1.desc">تطبيق سطح مكتب بالعربي والإنجليزي، تدرّب فيه نموذج لغة وتختبره وتصدّره على جهازك. تجاوب على الأسئلة بأسلوبك، وكل رد يصير مثال تدريب تراجعه قبل ما تدرّب عليه.</p>
-          <div class="project-foot">
-            <a class="btn ghost sm" href="https://github.com/B5d2z/made-in-ai" target="_blank" rel="noopener" data-i18n="p.repo">المستودع ↗</a>
-            <span class="stars mono" data-repo="made-in-ai"></span>
+        <article class="project-card tilt-card">
+          <div class="project-visual">
+            <img src="assets/made-in-ai.png" alt="Made in AI — Chat training" loading="lazy">
           </div>
-        </div>
-      </article>
+          <div class="project-body">
+            <p class="tech" dir="ltr">TypeScript · Electron · React · PyTorch</p>
+            <h3>MADE IN AI</h3>
+            <p class="tagline" dir="ltr">Build your AI. Teach it. Own it.</p>
+            <p data-i18n="p1.desc">تطبيق سطح مكتب بالعربي والإنجليزي، تدرّب فيه نموذج لغة وتختبره وتصدّره على جهازك. تجاوب على الأسئلة بأسلوبك، وكل رد يصير مثال تدريب تراجعه قبل ما تدرّب عليه.</p>
+            <div class="project-foot">
+              <a class="btn ghost sm" href="https://github.com/B5d2z/made-in-ai" target="_blank" rel="noopener" data-i18n="p.repo">المستودع ↗</a>
+              <span class="stars" data-repo="made-in-ai"></span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
 
-      <article class="project reveal flip">
-        <div class="project-visual terminal" aria-label="NovaDL terminal preview">
-          <div class="term-bar"><i></i><i></i><i></i><span class="mono">novadl</span></div>
-          <pre class="mono"><span class="c">$</span> novadl
+    <!-- Stage 3: 3D Terminal + NovaDL -->
+    <section id="novadl" class="stage stage-split stage-flip stage-cli" data-stage="3">
+      <div class="stage-panel reveal">
+        <article class="project-card tilt-card">
+          <div class="project-visual terminal" aria-label="NovaDL terminal preview">
+            <div class="term-bar"><i></i><i></i><i></i><span class="mono">novadl</span></div>
+            <pre class="mono"><span class="c">$</span> novadl
 <span class="m">?</span> Platform  <span class="a">› YouTube</span>
 <span class="m">?</span> Paste URL <span class="a">› https://…</span>
 <span class="m">?</span> Quality   <span class="a">› Audio only (MP3)</span>
 <span class="ok">✔</span> Saved to ~/Downloads
 <span class="c">$</span> novadl doctor
 <span class="ok">✔</span> FFmpeg found<span class="cursor">▍</span></pre>
-        </div>
-        <div class="project-body">
-          <div class="tags mono"><span>Python</span><span>CLI</span><span>yt-dlp</span></div>
-          <h3>NovaDL</h3>
-          <p class="tagline mono">Interactive CLI downloader</p>
-          <p data-i18n="p2.desc">أداة سطر أوامر تفاعلية للتحميل: تختار المنصة وتلصق الرابط وتختار الجودة، بدون ما تحفظ أوامر. فيها أمر doctor يشخّص لك النظام، وسجل للتحميلات وإعدادات محفوظة.</p>
-          <div class="project-foot">
-            <a class="btn ghost sm" href="https://github.com/B5d2z/NovaDL" target="_blank" rel="noopener" data-i18n="p.repo">المستودع ↗</a>
-            <span class="stars mono" data-repo="NovaDL"></span>
           </div>
-        </div>
-      </article>
+          <div class="project-body">
+            <p class="tech" dir="ltr">Python · CLI · yt-dlp</p>
+            <h3>NovaDL</h3>
+            <p class="tagline" dir="ltr">Interactive CLI downloader</p>
+            <p data-i18n="p2.desc">أداة سطر أوامر تفاعلية للتحميل: تختار المنصة وتلصق الرابط وتختار الجودة، بدون ما تحفظ أوامر. فيها أمر doctor يشخّص لك النظام، وسجل للتحميلات وإعدادات محفوظة.</p>
+            <div class="project-foot">
+              <a class="btn ghost sm" href="https://github.com/B5d2z/NovaDL" target="_blank" rel="noopener" data-i18n="p.repo">المستودع ↗</a>
+              <span class="stars" data-repo="NovaDL"></span>
+            </div>
+          </div>
+        </article>
+      </div>
     </section>
 
-    <section id="stack" class="section">
-      <div class="section-head">
-        <span class="idx mono">02</span>
-        <h2 data-i18n="stack.title">أدواتي</h2>
+    <!-- Stage 4: 3D Tool Shapes + Stack -->
+    <section id="stack" class="stage stage-split stage-stack" data-stage="4">
+      <div class="stage-panel reveal">
+        <div class="section-head">
+          <h2 data-i18n="stack.title">أدواتي</h2>
+        </div>
+        <ul class="stack">
+          <li data-stack-idx="0"><bdi>C++</bdi></li>
+          <li data-stack-idx="1">Python</li>
+          <li data-stack-idx="2">PyTorch</li>
+          <li data-stack-idx="3">TypeScript</li>
+          <li data-stack-idx="4">React</li>
+          <li data-stack-idx="5">Electron</li>
+        </ul>
       </div>
-      <ul class="stack reveal">
-        <li><span class="mono">01</span><bdi>C++</bdi></li>
-        <li><span class="mono">02</span>Python</li>
-        <li><span class="mono">03</span>PyTorch</li>
-        <li><span class="mono">04</span>TypeScript</li>
-        <li><span class="mono">05</span>React</li>
-        <li><span class="mono">06</span>Electron</li>
-      </ul>
     </section>
 
-    <section id="contact" class="section contact reveal">
-      <div class="section-head">
-        <span class="idx mono">03</span>
-        <h2 data-i18n="contact.title">خلنا نبني شي</h2>
-      </div>
-      <div class="contact-card">
-        <img src="assets/profile.jpg" alt="B5t Alanzi" width="88" height="88" loading="lazy">
-        <div>
-          <p class="name">B5t Alanzi</p>
-          <p class="mono muted">@B5d2z</p>
+    <!-- Stage 5: Falcon re-forms + Contact -->
+    <section id="contact" class="stage stage-split stage-flip stage-contact" data-stage="5">
+      <div class="stage-panel reveal">
+        <div class="section-head">
+          <h2 data-i18n="contact.title">خلنا نبني شي</h2>
         </div>
-        <div class="contact-links">
-          <a class="btn primary" href="https://x.com/B5d2z" target="_blank" rel="noopener">X ↗</a>
-          <a class="btn ghost" href="https://github.com/B5d2z" target="_blank" rel="noopener">GitHub ↗</a>
+        <div class="contact-card">
+          <img src="assets/profile.jpg" alt="B5t Alanzi" width="88" height="88" loading="lazy">
+          <div class="contact-meta">
+            <p class="name">B5t Alanzi</p>
+            <p class="muted" dir="ltr">@B5d2z</p>
+          </div>
+          <div class="contact-links">
+            <a class="btn primary" href="https://x.com/B5d2z" target="_blank" rel="noopener">X ↗</a>
+            <a class="btn ghost" href="https://github.com/B5d2z" target="_blank" rel="noopener">GitHub ↗</a>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="foot mono">
-    <span>© <span id="year"></span> B5t Alanzi</span>
-    <span data-i18n="foot.note">مبني بـ Three.js · مستضاف على GitHub Pages</span>
+  <footer class="foot">
+    <nav class="foot-links"><a href="https://x.com/B5d2z" target="_blank" rel="noopener">X</a><a href="https://github.com/B5d2z" target="_blank" rel="noopener">GitHub</a></nav>
   </footer>
 
   <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js" } }</script>
