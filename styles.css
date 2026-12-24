@@ -19,7 +19,7 @@ img{display:block;max-width:100%}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
-.sadu-bg{position:fixed;inset:-160px 0;z-index:0;pointer-events:none;background-color:var(--bg);background-image:url(assets/sadu.svg);background-repeat:repeat;background-size:200px 200px;opacity:.33;transform:translate3d(0,var(--sadu-y,0px),0);will-change:transform}
+.sadu-bg{position:fixed;inset:-160px 0;z-index:0;pointer-events:none;background-color:var(--bg);background-image:url(assets/sadu.svg);background-repeat:repeat;background-size:200px 200px;opacity:.26;transform:translate3d(0,var(--sadu-y,0px),0);will-change:transform}
 #scene{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;display:block;pointer-events:none;background:transparent}
 main,.nav,.foot,.stage-rail{position:relative;z-index:2}
 
@@ -160,7 +160,7 @@ html[lang=en] .ayah-tr{display:block}
 .js .reveal.in{opacity:1;transform:none;filter:none}
 
 @media (max-width:900px){
-  .sadu-bg{opacity:.23;background-size:240px 240px}
+  .sadu-bg{opacity:.22;background-size:240px 240px}
   .links{display:none}
   .stage-rail{inset-inline-end:10px;gap:9px}
   .rail-dot{width:6px;height:6px}

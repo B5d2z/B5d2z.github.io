@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
-  <g fill="none" stroke="#241742" stroke-width="0.75" stroke-linecap="square" stroke-linejoin="miter">
+  <g fill="none" stroke="#603DAD" stroke-width="1" stroke-linecap="square" stroke-linejoin="miter">
     <path d="M0 10 L160 10 M0 150 L160 150"/>
     <path d="M0 24 L10 14 L20 24 L30 14 L40 24 L50 14 L60 24 L70 14 L80 24 L90 14 L100 24 L110 14 L120 24 L130 14 L140 24 L150 14 L160 24"/>
     <path d="M0 136 L10 146 L20 136 L30 146 L40 136 L50 146 L60 136 L70 146 L80 136 L90 146 L100 136 L110 146 L120 136 L130 146 L140 136 L150 146 L160 136"/>
