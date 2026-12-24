@@ -86,9 +86,9 @@ function initScene(THREE) {
   } catch { useStatic(); return; }
 
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(0x07080a, 1);
+  renderer.setClearColor(0x0c0d11, 1);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x07080a, 0.085);
+  scene.fog = new THREE.FogExp2(0x0c0d11, 0.085);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   camera.position.set(0, 0, 9);
 
@@ -129,7 +129,7 @@ function initScene(THREE) {
       void main(){
         float d = length(gl_PointCoord-0.5);
         float a = smoothstep(0.5,0.0,d);
-        vec3 c = mix(vec3(0.60,0.66,1.0), vec3(0.49,0.95,0.77), vA);
+        vec3 c = mix(vec3(0.38,0.24,0.68), vec3(0.81,0.60,1.0), vA);
         gl_FragColor = vec4(c, a*vA*uFade);
       }`
   });
@@ -146,13 +146,13 @@ function initScene(THREE) {
   }
   const lGeo = new THREE.BufferGeometry();
   lGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePos, 3));
-  const lMat = new THREE.LineBasicMaterial({ color: 0x9aa8ff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false });
+  const lMat = new THREE.LineBasicMaterial({ color: 0x603dad, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false });
   core.add(new THREE.LineSegments(lGeo, lMat));
 
   // inner knot
   const knot = new THREE.Mesh(
     new THREE.TorusKnotGeometry(0.78, 0.2, 200, 14, 2, 3),
-    new THREE.MeshBasicMaterial({ color: 0x7cf3c4, wireframe: true, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0xa963ea, wireframe: true, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   core.add(knot);
 
@@ -160,7 +160,7 @@ function initScene(THREE) {
   const rings = [];
   [[3.4, 0.3], [3.9, -0.5], [4.5, 1.1]].forEach(([r, tilt], k) => {
     const g = new THREE.RingGeometry(r, r + 0.006, 256);
-    const m = new THREE.MeshBasicMaterial({ color: k === 1 ? 0x7cf3c4 : 0xe9ecf1, transparent: true, opacity: 0.08 + k * 0.02, side: THREE.DoubleSide });
+    const m = new THREE.MeshBasicMaterial({ color: k === 1 ? 0xcf99ff : 0xb3b4bb, transparent: true, opacity: 0.08 + k * 0.02, side: THREE.DoubleSide });
     const ring = new THREE.Mesh(g, m);
     ring.rotation.x = Math.PI / 2 + tilt; ring.rotation.y = tilt * 0.6;
     core.add(ring); rings.push(ring);
@@ -168,7 +168,7 @@ function initScene(THREE) {
 
   // satellites travelling on rings
   const sats = rings.map((ring, k) => {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), new THREE.MeshBasicMaterial({ color: k === 1 ? 0x7cf3c4 : 0xe9ecf1 }));
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), new THREE.MeshBasicMaterial({ color: k === 1 ? 0xcf99ff : 0xf3f4fa }));
     ring.add(s); return { s, r: ring.geometry.parameters.innerRadius, speed: 0.25 + k * 0.12, off: k * 2.1 };
   });
 
@@ -179,7 +179,7 @@ function initScene(THREE) {
     dust[i * 3] = (Math.random() - 0.5) * 30; dust[i * 3 + 1] = (Math.random() - 0.5) * 20; dust[i * 3 + 2] = (Math.random() - 0.5) * 20 - 4;
   }
   const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dust, 3));
-  const dustPts = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: 0x8a919e, size: 0.02, transparent: true, opacity: 0.5, depthWrite: false }));
+  const dustPts = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: 0xb3b4bb, size: 0.02, transparent: true, opacity: 0.5, depthWrite: false }));
   scene.add(dustPts);
 
   // layout: core sits on the "end" side of the hero
