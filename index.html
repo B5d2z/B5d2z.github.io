@@ -23,6 +23,7 @@
   <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
+  <div class="sadu-bg" aria-hidden="true"></div>
   <canvas id="scene" aria-hidden="true"></canvas>
 
   <header class="nav">
@@ -48,7 +49,6 @@
   </nav>
 
   <main id="top">
-    <!-- Stage 0: Full-screen falcon -->
     <section class="stage stage-hero" data-stage="0">
       <h1 class="sr-only" data-i18n="hero.sr">بدر — B5t Alanzi</h1>
       <a href="#flight" class="scroll-cue" aria-label="انزل للأسفل">
@@ -57,10 +57,8 @@
       </a>
     </section>
 
-    <!-- Stage 1: Falcon rotates & spreads wings -->
     <section id="flight" class="stage stage-flight" data-stage="1" aria-hidden="true"></section>
 
-    <!-- Stage 2: Neural network + MADE IN AI -->
     <section id="work" class="stage stage-split stage-ai" data-stage="2">
       <div class="stage-panel reveal">
         <div class="section-head">
@@ -84,7 +82,6 @@
       </div>
     </section>
 
-    <!-- Stage 3: 3D Terminal + NovaDL -->
     <section id="novadl" class="stage stage-split stage-flip stage-cli" data-stage="3">
       <div class="stage-panel reveal">
         <article class="project-card tilt-card">
@@ -112,7 +109,6 @@
       </div>
     </section>
 
-    <!-- Stage 4: 3D Tool Shapes + Stack -->
     <section id="stack" class="stage stage-split stage-stack" data-stage="4">
       <div class="stage-panel reveal">
         <div class="section-head">
@@ -129,7 +125,6 @@
       </div>
     </section>
 
-    <!-- Stage 5: Falcon re-forms + Contact -->
     <section id="contact" class="stage stage-split stage-flip stage-contact" data-stage="5">
       <div class="stage-panel reveal">
         <div class="section-head">
@@ -142,8 +137,8 @@
             <p class="muted" dir="ltr">@B5d2z</p>
           </div>
           <div class="contact-links">
-            <a class="btn primary" href="https://x.com/B5d2z" target="_blank" rel="noopener">X ↗</a>
-            <a class="btn ghost" href="https://github.com/B5d2z" target="_blank" rel="noopener">GitHub ↗</a>
+            <a class="btn primary" href="https://x.com/B5d2z" target="_blank" rel="noopener" data-contact-idx="0">X ↗</a>
+            <a class="btn ghost" href="https://github.com/B5d2z" target="_blank" rel="noopener" data-contact-idx="1">GitHub ↗</a>
           </div>
         </div>
       </div>
@@ -151,7 +146,7 @@
   </main>
 
   <footer class="foot">
-    <nav class="foot-links"><a href="https://x.com/B5d2z" target="_blank" rel="noopener">X</a><a href="https://github.com/B5d2z" target="_blank" rel="noopener">GitHub</a></nav>
+    <nav class="foot-links"><a href="https://x.com/B5d2z" target="_blank" rel="noopener" data-contact-idx="0">X</a><a href="https://github.com/B5d2z" target="_blank" rel="noopener" data-contact-idx="1">GitHub</a></nav>
   </footer>
 
   <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js" } }</script>

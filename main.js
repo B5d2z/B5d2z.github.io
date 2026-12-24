@@ -1,9 +1,7 @@
-
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
 const forcedStage = params.has('stage') ? Math.max(0, Math.min(5, parseFloat(params.get('stage')) || 0)) : null;
 
-/* ---------- i18n ---------- */
 const en = {
   'nav.work': 'Work', 'nav.stack': 'Stack', 'nav.contact': 'Contact',
   'hero.sr': 'B5t Alanzi — Developer',
@@ -32,7 +30,6 @@ if (params.get('lang') === 'en') setLang('en');
 else if (params.get('lang') === 'ar') setLang('ar');
 else { try { if (localStorage.getItem('lang') === 'en') setLang('en'); } catch {} }
 
-/* ---------- live GitHub data ---------- */
 fetch('https://api.github.com/users/B5d2z/repos?per_page=100')
   .then(r => r.ok ? r.json() : Promise.reject())
   .then(repos => {
@@ -43,10 +40,10 @@ fetch('https://api.github.com/users/B5d2z/repos?per_page=100')
   })
   .catch(() => {});
 
-/* ---------- reveal + 3D card tilt ---------- */
 const stages = [...document.querySelectorAll('.stage[data-stage]')];
 const railDots = [...document.querySelectorAll('.rail-dot')];
 const scrollCue = document.querySelector('.scroll-cue');
+const saduBg = document.querySelector('.sadu-bg');
 
 const io = new IntersectionObserver(entries => entries.forEach(e => {
   if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
@@ -81,7 +78,6 @@ railDots.forEach(btn => {
   });
 });
 
-/* ---------- stack hover highlight hook ---------- */
 let hoveredStack = -1;
 document.querySelectorAll('.stack li[data-stack-idx]').forEach(li => {
   const idx = Number(li.dataset.stackIdx);
@@ -89,7 +85,17 @@ document.querySelectorAll('.stack li[data-stack-idx]').forEach(li => {
   li.addEventListener('pointerleave', () => { hoveredStack = -1; });
 });
 
-/* ---------- scroll progress across stages 0..5 ---------- */
+let hoveredContact = params.has('hovercontact')
+  ? Number(params.get('hovercontact'))
+  : (params.get('hoverx') === '1' ? 0 : -1);
+document.querySelectorAll('[data-contact-idx]').forEach(el => {
+  const idx = Number(el.dataset.contactIdx);
+  el.addEventListener('pointerenter', () => { hoveredContact = idx; });
+  el.addEventListener('pointerleave', () => { hoveredContact = -1; });
+  el.addEventListener('focus', () => { hoveredContact = idx; });
+  el.addEventListener('blur', () => { hoveredContact = -1; });
+});
+
 function computeScrollStage() {
   if (forcedStage !== null) return forcedStage;
   const mid = scrollY + innerHeight * 0.5;
@@ -115,7 +121,6 @@ if (forcedStage !== null) {
   }
 }
 
-/* ---------- 3D scene setup & fallback ---------- */
 const canvas = document.getElementById('scene');
 const conn = navigator.connection || {};
 const lowEnd = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)
@@ -145,7 +150,6 @@ if (reduceMotion || lowEnd || !hasWebGL()) {
   import('three').then(THREE => initScene(THREE)).catch(useStatic);
 }
 
-/* ---------- deterministic PRNG for crisp repeatable target shapes ---------- */
 function mulberry32(a) {
   return function() {
     a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -155,10 +159,9 @@ function mulberry32(a) {
   };
 }
 
-/* ---------- Stage 2: 3D Neural Network (nodes + synapses) ---------- */
 function buildNeuralTarget(n, rand) {
   const out = new Float32Array(n * 3);
-  const role = new Float32Array(n); // 0..0.49 = node core, 0.5..1.0 = synapse pulse phase
+  const role = new Float32Array(n);
   const layerCounts = [5, 8, 10, 8, 5];
   const nodes = [];
   const layerX = [-2.55, -1.28, 0.0, 1.28, 2.55];
@@ -175,7 +178,6 @@ function buildNeuralTarget(n, rand) {
     }
   }
 
-  // Build clean synaptic connections between adjacent layers
   const edges = [];
   for (let i = 0; i < nodes.length; i++) {
     for (let j = 0; j < nodes.length; j++) {
@@ -192,28 +194,27 @@ function buildNeuralTarget(n, rand) {
   for (let i = 0; i < n; i++) {
     if (i < nodePts) {
       const nd = nodes[i % nodes.length];
-      // Dense 3D glowing sphere at node
+
       const th = rand() * Math.PI * 2;
       const ph = Math.acos(2 * rand() - 1);
       const r = Math.pow(rand(), 0.55) * 0.18;
       out[i * 3]     = nd.x + r * Math.sin(ph) * Math.cos(th);
       out[i * 3 + 1] = nd.y + r * Math.sin(ph) * Math.sin(th);
       out[i * 3 + 2] = nd.z + r * Math.cos(ph);
-      role[i] = 0.15; // bright node
+      role[i] = 0.15;
     } else {
       const e = edges[(i - nodePts) % edges.length];
       const a = nodes[e[0]], b = nodes[e[1]];
       const t = rand();
-      // Slight graceful 3D arc along axon
+
       const arc = Math.sin(t * Math.PI) * 0.12;
       out[i * 3]     = a.x + (b.x - a.x) * t + (rand() - 0.5) * 0.03;
       out[i * 3 + 1] = a.y + (b.y - a.y) * t + arc + (rand() - 0.5) * 0.03;
       out[i * 3 + 2] = a.z + (b.z - a.z) * t + (rand() - 0.5) * 0.03;
-      role[i] = 0.5 + t * 0.5; // synapse edge with phase t
+      role[i] = 0.5 + t * 0.5;
     }
   }
 
-  // LineSegments vertex buffer for crisp synaptic web
   const linePos = new Float32Array(edges.length * 6);
   for (let k = 0; k < edges.length; k++) {
     const a = nodes[edges[k][0]], b = nodes[edges[k][1]];
@@ -223,38 +224,34 @@ function buildNeuralTarget(n, rand) {
   return { out, role, linePos };
 }
 
-/* ---------- Stage 3: 3D Terminal / Command-Line Screen ---------- */
 function buildTerminalTarget(n, rand) {
   const out = new Float32Array(n * 3);
-  const role = new Float32Array(n); // 0=frame, 0.35=prompt/accent, 0.65=text, 0.95=cursor/progress
+  const role = new Float32Array(n);
   const W = 2.35, H = 1.52;
   const segments = [];
   const addLine = (x1, y1, x2, y2, z, weight, rVal) => segments.push({ type: 'line', x1, y1, x2, y2, z, weight, rVal });
   const addRect = (x, y, w, h, z, weight, rVal) => segments.push({ type: 'rect', x, y, w, h, z, weight, rVal });
   const addCircle = (cx, cy, rad, z, weight, rVal) => segments.push({ type: 'circle', cx, cy, rad, z, weight, rVal });
 
-  // Outer window frame (front + subtle back bezel for 3D depth)
   addLine(-W,  H,  W,  H, 0.08, 12, 0.05);
   addLine( W,  H,  W, -H, 0.08, 8,  0.05);
   addLine( W, -H, -W, -H, 0.08, 12, 0.05);
   addLine(-W, -H, -W,  H, 0.08, 8,  0.05);
-  // Subtle depth back-frame
+
   addLine(-W,  H,  W,  H, -0.14, 3, 0.05);
   addLine( W,  H,  W, -H, -0.14, 2, 0.05);
   addLine( W, -H, -W, -H, -0.14, 3, 0.05);
   addLine(-W, -H, -W,  H, -0.14, 2, 0.05);
 
-  // Title bar divider
   const barY = H - 0.38;
   addLine(-W, barY, W, barY, 0.08, 9, 0.05);
-  // 3 window dots (top-left)
+
   addCircle(-W + 0.28, H - 0.19, 0.075, 0.10, 2.2, 0.35);
   addCircle(-W + 0.52, H - 0.19, 0.075, 0.10, 2.2, 0.35);
   addCircle(-W + 0.76, H - 0.19, 0.075, 0.10, 2.2, 0.05);
-  // Title bar label block (novadl)
+
   addRect(-0.32, H - 0.23, 0.64, 0.07, 0.10, 2.0, 0.65);
 
-  // 7 CLI rows: prompt chevron + segmented command tokens
   const rows = [
     { y:  0.82, prompt: true,  blocks: [[0.35, 0.62], [1.08, 0.95]] },
     { y:  0.46, prompt: true,  blocks: [[0.35, 0.85], [1.32, 1.35]] },
@@ -267,17 +264,17 @@ function buildTerminalTarget(n, rand) {
   const lx = -W + 0.28;
   for (const r of rows) {
     if (r.prompt) {
-      // Crisp '>' chevron
+
       addLine(lx, r.y + 0.08, lx + 0.14, r.y, 0.10, 1.8, 0.35);
       addLine(lx + 0.14, r.y, lx, r.y - 0.08, 0.10, 1.8, 0.35);
     }
     if (r.check) {
-      // Crisp '✔' check
+
       addLine(lx, r.y, lx + 0.07, r.y - 0.07, 0.10, 1.5, 0.95);
       addLine(lx + 0.07, r.y - 0.07, lx + 0.20, r.y + 0.09, 0.10, 2.0, 0.95);
     }
     if (r.progress) {
-      // Bright filled progress bar + dimmer track
+
       addRect(lx, r.y - 0.055, 2.75, 0.11, 0.12, 11.0, 0.95);
       addRect(lx + 2.82, r.y - 0.055, 0.95, 0.11, 0.08, 2.2, 0.05);
     }
@@ -287,7 +284,7 @@ function buildTerminalTarget(n, rand) {
       }
     }
     if (r.cursor) {
-      // Bright glowing block cursor
+
       addRect(lx + 1.24, r.y - 0.09, 0.14, 0.19, 0.14, 3.2, 0.95);
     }
   }
@@ -301,7 +298,7 @@ function buildTerminalTarget(n, rand) {
   const fgCount = Math.floor(n * 0.93);
   for (let i = 0; i < n; i++) {
     if (i >= fgCount) {
-      // Subtle 3D depth sparks behind terminal
+
       out[i * 3]     = (rand() - 0.5) * 5.6;
       out[i * 3 + 1] = (rand() - 0.5) * 3.8;
       out[i * 3 + 2] = -0.35 - rand() * 0.85;
@@ -333,19 +330,17 @@ function buildTerminalTarget(n, rand) {
   return { out, role };
 }
 
-/* ---------- Stage 4: 6 Iconic 3D Stack Tool Shapes ---------- */
 function buildStackTarget(n, rand) {
   const out = new Float32Array(n * 3);
-  const group = new Float32Array(n); // 0..5 for C++, Python, PyTorch, TypeScript, React, Electron
+  const group = new Float32Array(n);
 
-  // 3x2 3D constellation
   const centers = [
-    [-2.05,  1.10, -0.20], // 0: C++
-    [ 0.00,  1.10,  0.22], // 1: Python
-    [ 2.05,  1.10, -0.20], // 2: PyTorch
-    [-2.05, -1.10,  0.18], // 3: TypeScript
-    [ 0.00, -1.10, -0.18], // 4: React
-    [ 2.05, -1.10,  0.18], // 5: Electron
+    [-2.05,  1.10, -0.20],
+    [ 0.00,  1.10,  0.22],
+    [ 2.05,  1.10, -0.20],
+    [-2.05, -1.10,  0.18],
+    [ 0.00, -1.10, -0.18],
+    [ 2.05, -1.10,  0.18],
   ];
 
   const sampleSeg = (x1, y1, x2, y2, thick = 0.045) => {
@@ -365,84 +360,84 @@ function buildStackTarget(n, rand) {
     const u = rand();
 
     if (g === 0) {
-      // 0: C++ (Hexagon shield + C arc + ++)
+
       if (u < 0.36) {
         const edge = Math.floor(rand() * 6);
         const a1 = (edge / 6) * Math.PI * 2 + Math.PI / 6;
         const a2 = ((edge + 1) / 6) * Math.PI * 2 + Math.PI / 6;
         [lx, ly, lz] = sampleSeg(Math.cos(a1) * 0.72, Math.sin(a1) * 0.72, Math.cos(a2) * 0.72, Math.sin(a2) * 0.72, 0.035);
       } else if (u < 0.72) {
-        // Bold C arc
+
         const a = 0.62 + rand() * (Math.PI * 2 - 1.24);
         const r = 0.28 + (rand() - 0.5) * 0.09;
         lx = -0.16 + Math.cos(a) * r;
         ly = Math.sin(a) * r;
         lz = (rand() - 0.5) * 0.08;
       } else if (u < 0.86) {
-        // First +
+
         if (rand() < 0.5) [lx, ly, lz] = sampleSeg(0.12, 0, 0.32, 0, 0.045);
         else [lx, ly, lz] = sampleSeg(0.22, -0.10, 0.22, 0.10, 0.045);
       } else {
-        // Second +
+
         if (rand() < 0.5) [lx, ly, lz] = sampleSeg(0.36, 0, 0.56, 0, 0.045);
         else [lx, ly, lz] = sampleSeg(0.46, -0.10, 0.46, 0.10, 0.045);
       }
     } else if (g === 1) {
-      // 1: Python (Crisp interlocking twin-serpent outline + eyes)
+
       const upper = u < 0.5;
       const sgn = upper ? 1 : -1;
       const sub = rand();
       if (sub < 0.30) {
-        // Top/bottom rounded cap outline
+
         const a = rand() * Math.PI;
         lx = sgn * (0.0 + Math.cos(a) * 0.28) + (rand() - 0.5) * 0.04;
         ly = sgn * (0.38 + Math.sin(a) * 0.22) + (rand() - 0.5) * 0.04;
         lz = sgn * 0.05 + (rand() - 0.5) * 0.05;
       } else if (sub < 0.55) {
-        // Center horizontal S-spine
+
         [lx, ly, lz] = sampleSeg(-0.32 * sgn, 0.04 * sgn, 0.32 * sgn, 0.04 * sgn, 0.06);
         lz += sgn * 0.05;
       } else if (sub < 0.78) {
-        // Side curved tuck (left for upper, right for lower)
+
         const a = Math.PI * 0.5 + rand() * Math.PI;
         lx = sgn * (-0.30 + Math.cos(a) * 0.24) + (rand() - 0.5) * 0.04;
         ly = sgn * (-0.02 + Math.sin(a) * 0.24) + (rand() - 0.5) * 0.04;
         lz = sgn * 0.05 + (rand() - 0.5) * 0.05;
       } else if (sub < 0.92) {
-        // Vertical neck connecting cap to spine
+
         [lx, ly, lz] = sampleSeg(0.28 * sgn, 0.38 * sgn, 0.28 * sgn, 0.04 * sgn, 0.055);
         lz += sgn * 0.05;
       } else {
-        // Characteristic eye dot
+
         const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 0.065;
         lx = sgn * (-0.12) + Math.cos(a) * r;
         ly = sgn * (0.44) + Math.sin(a) * r;
         lz = sgn * 0.12;
       }
     } else if (g === 2) {
-      // 2: PyTorch (Open-top circular flame ring + top-right spark dot)
+
       if (u < 0.62) {
-        // C-like open ring from ~55° to ~380°
+
         const a = 0.95 + rand() * (Math.PI * 2 - 0.72);
         const r = 0.48 + (rand() - 0.5) * 0.10;
         lx = Math.cos(a) * r;
         ly = -0.08 + Math.sin(a) * r;
         lz = (rand() - 0.5) * 0.09;
       } else if (u < 0.86) {
-        // Flame tip rising up-right from top of ring
+
         const t = rand();
         lx = 0.0 + t * 0.26 + (rand() - 0.5) * 0.07;
         ly = 0.36 + t * 0.36 + (rand() - 0.5) * 0.07;
         lz = (rand() - 0.5) * 0.08;
       } else {
-        // Signature detached spark dot
+
         const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 0.11;
         lx = 0.34 + Math.cos(a) * r;
         ly = 0.36 + Math.sin(a) * r;
         lz = 0.08 + (rand() - 0.5) * 0.06;
       }
     } else if (g === 3) {
-      // 3: TypeScript (Square badge + TS letters)
+
       if (u < 0.40) {
         const edge = Math.floor(rand() * 4);
         const b = 0.64;
@@ -451,11 +446,11 @@ function buildStackTarget(n, rand) {
         else if (edge === 2) [lx, ly, lz] = sampleSeg( b, -b, -b, -b, 0.035);
         else [lx, ly, lz] = sampleSeg(-b, -b, -b,  b, 0.035);
       } else if (u < 0.68) {
-        // Letter T
+
         if (rand() < 0.45) [lx, ly, lz] = sampleSeg(-0.44, 0.24, -0.02, 0.24, 0.055);
         else [lx, ly, lz] = sampleSeg(-0.23, 0.24, -0.23, -0.32, 0.055);
       } else {
-        // Letter S (3 horizontal + 2 vertical strokes)
+
         const s = rand();
         if (s < 0.22) [lx, ly, lz] = sampleSeg(0.10, 0.24, 0.42, 0.24, 0.05);
         else if (s < 0.40) [lx, ly, lz] = sampleSeg(0.10, 0.24, 0.10, -0.02, 0.05);
@@ -464,7 +459,7 @@ function buildStackTarget(n, rand) {
         else [lx, ly, lz] = sampleSeg(0.10, -0.32, 0.42, -0.32, 0.05);
       }
     } else if (g === 4) {
-      // 4: React (3 tilted 3D elliptical orbits + glowing nucleus)
+
       if (u < 0.16) {
         const th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1), r = Math.pow(rand(), 0.5) * 0.14;
         lx = r * Math.sin(ph) * Math.cos(th);
@@ -481,16 +476,16 @@ function buildStackTarget(n, rand) {
         lz = Math.sin(a + ring * 2.1) * 0.18 + (rand() - 0.5) * 0.03;
       }
     } else {
-      // 5: Electron — distinct circular emblem + bold glowing lightning bolt ⚡
+
       if (u < 0.40) {
-        // Crisp outer circular ring
+
         const a = rand() * Math.PI * 2;
         const r = 0.64 + (rand() - 0.5) * 0.055;
         lx = Math.cos(a) * r;
         ly = Math.sin(a) * r;
         lz = (rand() - 0.5) * 0.08;
       } else if (u < 0.70) {
-        // Upper lightning bolt triangle: (0.14, 0.44), (-0.28, -0.02), (0.04, -0.02)
+
         let r1 = rand(), r2 = rand();
         if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
         const r0 = 1 - r1 - r2;
@@ -498,7 +493,7 @@ function buildStackTarget(n, rand) {
         ly = r0 * 0.44 + r1 * (-0.02) + r2 * (-0.02);
         lz = 0.06 + (rand() - 0.5) * 0.06;
       } else {
-        // Lower lightning bolt triangle: (-0.16, -0.44), (0.28, 0.02), (-0.06, 0.02)
+
         let r1 = rand(), r2 = rand();
         if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
         const r0 = 1 - r1 - r2;
@@ -515,15 +510,74 @@ function buildStackTarget(n, rand) {
   return { out, group };
 }
 
-/* ---------- Main Three.js Scene ---------- */
+function rasterizeSvgMark(d) {
+  const sz = 256;
+  const pad = 8;
+  const c = document.createElement('canvas');
+  c.width = sz;
+  c.height = sz;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.translate(pad, pad);
+  ctx.scale((sz - pad * 2) / 24, (sz - pad * 2) / 24);
+  ctx.fill(new Path2D(d), 'evenodd');
+  const data = ctx.getImageData(0, 0, sz, sz).data;
+  const fill = [];
+  const edge = [];
+  const inv = 2 / (sz - pad * 2);
+  for (let y = 1; y < sz - 1; y++) {
+    for (let x = 1; x < sz - 1; x++) {
+      if (data[(y * sz + x) * 4 + 3] < 128) continue;
+      const nx = (x - sz * 0.5) * inv;
+      const ny = -(y - sz * 0.5) * inv;
+      fill.push(nx, ny);
+      const isEdge =
+        data[(y * sz + x - 1) * 4 + 3] < 128 ||
+        data[(y * sz + x + 1) * 4 + 3] < 128 ||
+        data[((y - 1) * sz + x) * 4 + 3] < 128 ||
+        data[((y + 1) * sz + x) * 4 + 3] < 128;
+      if (isEdge) edge.push(nx, ny);
+    }
+  }
+  return { fill, edge };
+}
+
+function buildContactTarget(n, rand) {
+  const out = new Float32Array(n * 3);
+  const xShape = rasterizeSvgMark("M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z");
+  const ghShape = rasterizeSvgMark("M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12");
+  const xFillN = xShape.fill.length >> 1;
+  const xEdgeN = xShape.edge.length >> 1;
+  const ghFillN = ghShape.fill.length >> 1;
+  const ghEdgeN = ghShape.edge.length >> 1;
+
+  for (let i = 0; i < n; i++) {
+    const isGitHub = (i % 6) >= 3;
+    const shape = isGitHub ? ghShape : xShape;
+    const fillN = isGitHub ? ghFillN : xFillN;
+    const edgeN = isGitHub ? ghEdgeN : xEdgeN;
+    const useEdge = edgeN > 0 && rand() < 0.34;
+    const arr = useEdge ? shape.edge : shape.fill;
+    const cnt = useEdge ? edgeN : fillN;
+    const idx = Math.floor(rand() * cnt) * 2;
+    const sc = isGitHub ? 0.98 : 0.92;
+    const cx = isGitHub ? 1.48 : -1.48;
+    const cz = isGitHub ? -0.05 : 0.05;
+    out[i * 3] = cx + arr[idx] * sc + (rand() - 0.5) * 0.012;
+    out[i * 3 + 1] = arr[idx + 1] * sc + (rand() - 0.5) * 0.012;
+    out[i * 3 + 2] = cz + (rand() - 0.5) * 0.07;
+  }
+  return out;
+}
+
 function initScene(THREE) {
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2, alpha: false, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'high-performance' });
   } catch { useStatic(); return; }
 
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(0x0c0d11, 1);
+  renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   camera.position.set(0, 0, 8.6);
@@ -543,7 +597,7 @@ function initScene(THREE) {
     const n = isMobile ? Math.floor(total * 0.55) : total;
 
     const pos = posAll.slice(0, n * 3);
-    // Center falcon symmetrically around its true bounding-box center so RTL/LTR & mobile stay centered with margin
+
     let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
     for (let i = 0; i < n; i++) {
       const px = pos[i * 3], py = pos[i * 3 + 1];
@@ -556,7 +610,6 @@ function initScene(THREE) {
       pos[i * 3 + 1] -= cy;
     }
 
-    // Load colors and remap any yellow/warm/out-of-palette hues (beak, eye-ring, talons) to lilac #CF99FF
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       let r = colAll[i * 3] / 255, g = colAll[i * 3 + 1] / 255, b = colAll[i * 3 + 2] / 255;
@@ -581,11 +634,12 @@ function initScene(THREE) {
 
     const rand = mulberry32(552026);
     const scatter = new Float32Array(n * 3);
-    const meta = new Float32Array(n * 4); // x=seed, y=radialDepth, z=neuralRole, w=stackGroup+termRole
+    const meta = new Float32Array(n * 4);
 
     const neuralData = buildNeuralTarget(n, rand);
     const termData = buildTerminalTarget(n, rand);
     const stackData = buildStackTarget(n, rand);
+    const contactPos = buildContactTarget(n, rand);
 
     for (let i = 0; i < n; i++) {
       const th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1), r = 5 + rand() * 6;
@@ -593,8 +647,8 @@ function initScene(THREE) {
       scatter[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
       scatter[i * 3 + 2] = r * Math.cos(ph);
 
-      meta[i * 4]     = rand(); // seed
-      meta[i * 4 + 1] = Math.min(1, Math.hypot(pos[i * 3], pos[i * 3 + 1]) / 1.9); // radial factor for subtle 3D depth shimmer
+      meta[i * 4]     = rand();
+      meta[i * 4 + 1] = Math.min(1, Math.hypot(pos[i * 3], pos[i * 3 + 1]) / 1.9);
       meta[i * 4 + 2] = neuralData.role[i];
       meta[i * 4 + 3] = stackData.group[i] + Math.min(0.95, termData.role[i]) * 0.95;
     }
@@ -606,6 +660,7 @@ function initScene(THREE) {
     geo.setAttribute('aNeural',  new THREE.BufferAttribute(neuralData.out, 3));
     geo.setAttribute('aTerm',    new THREE.BufferAttribute(termData.out, 3));
     geo.setAttribute('aStack',   new THREE.BufferAttribute(stackData.out, 3));
+    geo.setAttribute('aContact', new THREE.BufferAttribute(contactPos, 3));
     geo.setAttribute('aMeta',    new THREE.BufferAttribute(meta, 4));
 
     pMat = new THREE.ShaderMaterial({
@@ -617,6 +672,7 @@ function initScene(THREE) {
         uProg:  { value: forcedStage !== null ? 1 : 0 },
         uStage: { value: forcedStage !== null ? forcedStage : 0 },
         uHoverStack: { value: -1 },
+        uHoverContact: { value: -1 },
         uMouse: { value: new THREE.Vector3(99, 99, 0) },
         uPush:  { value: 0 },
         uPR:    { value: renderer.getPixelRatio() },
@@ -628,9 +684,10 @@ function initScene(THREE) {
         attribute vec3 aNeural;
         attribute vec3 aTerm;
         attribute vec3 aStack;
+        attribute vec3 aContact;
         attribute vec4 aMeta;
 
-        uniform float uTime, uProg, uStage, uHoverStack, uPush, uPR, uSize;
+        uniform float uTime, uProg, uStage, uHoverStack, uHoverContact, uPush, uPR, uSize;
         uniform vec3 uMouse;
 
         varying vec3 vColor;
@@ -641,7 +698,6 @@ function initScene(THREE) {
           return t * t * (3.0 - 2.0 * t);
         }
 
-        // Smooth stage transition staggered subtly by seed
         float stageMix(float s, float a, float seed) {
           float local = clamp((s - a) * 1.28 - seed * 0.28, 0.0, 1.0);
           return easeIO(local);
@@ -654,21 +710,18 @@ function initScene(THREE) {
           float stackGroup = floor(aMeta.w);
           float termRole = fract(aMeta.w) / 0.95;
 
-          // Palette constants (strictly Badr's palette)
-          vec3 cDeep   = vec3(0.141, 0.090, 0.259); // #241742
-          vec3 cPurple = vec3(0.376, 0.239, 0.678); // #603DAD
-          vec3 cShine  = vec3(0.663, 0.388, 0.918); // #A963EA
-          vec3 cLilac  = vec3(0.812, 0.600, 1.000); // #CF99FF
-          vec3 cInk    = vec3(0.953, 0.957, 0.980); // #F3F4FA
-          vec3 cSilver = vec3(0.702, 0.706, 0.733); // #B3B4BB
+          vec3 cDeep   = vec3(0.141, 0.090, 0.259);
+          vec3 cPurple = vec3(0.376, 0.239, 0.678);
+          vec3 cShine  = vec3(0.663, 0.388, 0.918);
+          vec3 cLilac  = vec3(0.812, 0.600, 1.000);
+          vec3 cInk    = vec3(0.953, 0.957, 0.980);
+          vec3 cSilver = vec3(0.702, 0.706, 0.733);
           vec3 cWhite  = vec3(1.0);
 
-          // Palette-clean falcon color
           vec3 colFalcon = min(color * 1.48, 1.0);
-          // Stage 1 3D orbit rim shimmer
+
           vec3 colOrbit = mix(colFalcon, cLilac, radial * 0.24);
 
-          // Stage 2 neural network color: bright lilac/white nodes, purple/shine synapses with traveling pulses
           float pulse = 0.0;
           if (neuralRole >= 0.45) {
             float edgeT = (neuralRole - 0.5) * 2.0;
@@ -678,32 +731,35 @@ function initScene(THREE) {
             ? mix(cLilac, cWhite, 0.55)
             : mix(cPurple * 1.35, cLilac, pulse * 0.85 + 0.25);
 
-          // Stage 3 terminal color: frame shine, prompts lilac, text ink, progress/cursor white-lilac
           vec3 colTerm = cShine;
           if (termRole > 0.25 && termRole < 0.50) colTerm = cLilac;
           else if (termRole >= 0.50 && termRole < 0.80) colTerm = mix(cSilver, cInk, 0.75);
           else if (termRole >= 0.80) colTerm = mix(cLilac, cWhite, 0.65);
 
-          // Stage 4 stack color: distinct palette accents per tool emblem
           vec3 colStack = cLilac;
-          if (stackGroup < 0.5) colStack = mix(cShine, cLilac, 0.55);         // C++
-          else if (stackGroup < 1.5) colStack = mix(cSilver, cLilac, 0.5);    // Python
-          else if (stackGroup < 2.5) colStack = mix(cShine, cWhite, 0.45);    // PyTorch
-          else if (stackGroup < 3.5) colStack = mix(cPurple * 1.5, cInk, 0.5);// TypeScript
-          else if (stackGroup < 4.5) colStack = mix(cLilac, cWhite, 0.45);    // React
-          else colStack = mix(cShine, cSilver, 0.4);                          // Electron
+          if (stackGroup < 0.5) colStack = mix(cShine, cLilac, 0.55);
+          else if (stackGroup < 1.5) colStack = mix(cSilver, cLilac, 0.5);
+          else if (stackGroup < 2.5) colStack = mix(cShine, cWhite, 0.45);
+          else if (stackGroup < 3.5) colStack = mix(cPurple * 1.5, cInk, 0.5);
+          else if (stackGroup < 4.5) colStack = mix(cLilac, cWhite, 0.45);
+          else colStack = mix(cShine, cSilver, 0.4);
 
           float stackBoost = (uHoverStack >= 0.0 && abs(stackGroup - uHoverStack) < 0.2) ? 1.0 : 0.0;
           colStack = mix(colStack, cWhite, stackBoost * 0.55);
 
-          // Blend positions & colors across stages 0 -> 1 -> 2 -> 3 -> 4 -> 5
+          float contactGroup = stackGroup < 2.5 ? 0.0 : 1.0;
+          vec3 colContact = contactGroup < 0.5 ? mix(cInk, cLilac, 0.45) : mix(cShine, cLilac, 0.55);
+          float contactBoost = (uHoverContact >= 0.0 && abs(contactGroup - uHoverContact) < 0.2) ? 1.0 : 0.0;
+          float contactDim = (uHoverContact >= 0.0 && contactBoost < 0.5) ? 0.52 : 1.0;
+          colContact = mix(colContact * contactDim, cWhite, contactBoost * 0.72);
+
           vec3 targetPos = position;
           vec3 targetCol = colFalcon;
           float burst = 0.0;
 
           if (uStage < 1.0) {
             float m = stageMix(uStage, 0.0, seed * 0.35);
-            // Stage 1: pure 3D falcon rotation + subtle scroll-linked particle depth swirl (no wing morph)
+
             vec3 p = position;
             float swirl = sin(m * 3.14159265);
             float ang = m * 0.14 * (seed - 0.5) * radial;
@@ -729,12 +785,11 @@ function initScene(THREE) {
             burst = sin(m * 3.14159265);
           } else {
             float m = stageMix(uStage, 4.0, seed);
-            targetPos = mix(aStack, position, m);
-            targetCol = mix(colStack, colFalcon, m);
+            targetPos = mix(aStack, aContact, m);
+            targetCol = mix(colStack, colContact, m);
             burst = sin(m * 3.14159265);
           }
 
-          // Cinematic 3D disintegration swirl during inter-stage morphs (scroll-driven!)
           if (burst > 0.001) {
             float ang = burst * (1.8 + seed * 2.4) * (seed > 0.5 ? 1.0 : -1.0);
             float ca = cos(ang), sa = sin(ang);
@@ -745,12 +800,10 @@ function initScene(THREE) {
             targetCol = mix(targetCol, cLilac, burst * 0.5);
           }
 
-          // Initial load assemble animation
           float pLoad = clamp(uProg * 1.4 - seed * 0.4, 0.0, 1.0);
           pLoad = 1.0 - pow(1.0 - pLoad, 3.0);
           vec3 pos = mix(aScatter, targetPos, pLoad);
 
-          // Pointer repulsion + lilac glow (active in every stage)
           vec2 d = pos.xy - uMouse.xy;
           float dist = length(d);
           float f = smoothstep(1.15, 0.0, dist) * uPush;
@@ -761,7 +814,7 @@ function initScene(THREE) {
           vA = pLoad;
 
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-          float sizeBoost = 1.0 + stackBoost * 0.45 + burst * 0.25;
+          float sizeBoost = 1.0 + stackBoost * 0.45 + contactBoost * 0.52 + burst * 0.25;
           gl_PointSize = uSize * uPR * (8.4 / max(1.5, -mv.z)) * (0.78 + seed * 0.44) * sizeBoost;
           gl_Position = projectionMatrix * mv;
         }
@@ -781,7 +834,6 @@ function initScene(THREE) {
     core.add(new THREE.Points(geo, pMat));
     pMat.userData.t0 = performance.now();
 
-    // Crisp synaptic line web (visible only during Stage 2)
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute('position', new THREE.BufferAttribute(neuralData.linePos, 3));
     neuralLineMat = new THREE.LineBasicMaterial({
@@ -808,7 +860,7 @@ function initScene(THREE) {
   resize();
   addEventListener('resize', resize);
 
-  /* ---------- pointer tracking ---------- */
+  
   const mouse = { x: 0, y: 0, tx: 0, ty: 0, active: false };
   const ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
@@ -822,7 +874,7 @@ function initScene(THREE) {
   addEventListener('pointerdown', e => onPoint(e.clientX, e.clientY));
   document.addEventListener('pointerleave', () => { mouse.active = false; });
 
-  /* ---------- smooth scroll-linked choreography ---------- */
+  
   let scrollTarget = forcedStage !== null ? forcedStage : computeScrollStage();
   let scrollS = scrollTarget;
   let lastActiveDot = -1;
@@ -830,6 +882,7 @@ function initScene(THREE) {
   const updateScroll = () => {
     scrollTarget = computeScrollStage();
     if (scrollCue) scrollCue.classList.toggle('hidden', scrollTarget > 0.15);
+    if (saduBg) saduBg.style.setProperty('--sadu-y', `${-(scrollTarget * 28).toFixed(2)}px`);
   };
   addEventListener('scroll', updateScroll, { passive: true });
   updateScroll();
@@ -840,23 +893,21 @@ function initScene(THREE) {
   }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
-  // Per-stage framing keypoints: [xDesktopDir, yDesktop, xMobile, yMobile, scaleDesktop, scaleMobile, rotY, rotX, camZ]
-  // xDesktopDir is multiplied by sideDir (+1 or -1 based on RTL/LTR) so 3D sits opposite the text card!
   function getStagePose(s, rtl, wide) {
-    const dir = rtl ? -1 : 1; // In RTL, inline-start is right (+x), so opposite side is left (-x)
+    const dir = rtl ? -1 : 1;
     const keys = [
-      // 0: Hero — centered full-screen falcon with clean mobile margins
+
       { x: 0,           y: wide ? 0.02 : 0.06, sc: wide ? 1.28 : 0.72, ry: 0.00,         rx: 0.00, cz: 8.2 },
-      // 1: 3D Falcon Orbit — intact falcon rotates in 3D with subtle depth swirl
+
       { x: 0,           y: wide ? 0.04 : 0.06, sc: wide ? 1.34 : 0.74, ry: -dir * 0.68,  rx: 0.14, cz: 7.7 },
-      // 2: Neural network — opposite MADE IN AI card (which is on inline-start)
+
       { x: dir * 2.00,  y: wide ? 0.00 : 1.78, sc: wide ? 0.88 : 0.50, ry: -dir * 0.34,  rx: 0.12, cz: 8.8 },
-      // 3: 3D Terminal — opposite NovaDL card (which is on inline-end / flip)
+
       { x: -dir * 2.00, y: wide ? 0.00 : 1.80, sc: wide ? 0.90 : 0.48, ry: dir * 0.30,   rx: 0.08, cz: 8.6 },
-      // 4: 6 Stack Tool Shapes — opposite Stack grid (which is on inline-start)
+
       { x: dir * 1.95,  y: wide ? 0.00 : 1.76, sc: wide ? 0.86 : 0.47, ry: -dir * 0.22,  rx: 0.06, cz: 9.0 },
-      // 5: Falcon re-forms — opposite Contact card (which is on inline-end / flip), facing the card
-      { x: -dir * 2.00, y: wide ? -0.04 : 1.62, sc: wide ? 1.15 : 0.56, ry: dir * 0.14,  rx: 0.02, cz: 8.4 }
+
+      { x: -dir * 1.95, y: wide ? 0.00 : 1.72, sc: wide ? 0.94 : 0.55, ry: dir * 0.16,  rx: 0.04, cz: 8.6 }
     ];
     const i0 = Math.max(0, Math.min(4, Math.floor(s)));
     const i1 = i0 + 1;
@@ -869,8 +920,8 @@ function initScene(THREE) {
       ry: lerp(a.ry, b.ry, f),
       rx: lerp(a.rx, b.rx, f),
       cz: lerp(a.cz, b.cz, f),
-      // Smoothly flip X only for falcon stages when needed; keep glyphs/terminal unflipped!
-      sxSign: (s < 1.5) ? (rtl ? -1 : 1) : (s > 4.5 ? (rtl ? 1 : -1) : 1)
+
+      sxSign: (s < 1.5) ? (rtl ? -1 : 1) : 1
     };
   }
 
@@ -890,6 +941,7 @@ function initScene(THREE) {
     }
 
     const activeIdx = Math.max(0, Math.min(5, Math.round(scrollS)));
+    if (saduBg) saduBg.style.setProperty('--sadu-y', `${-(scrollS * 28).toFixed(2)}px`);
     if (activeIdx !== lastActiveDot) {
       lastActiveDot = activeIdx;
       railDots.forEach((d, i) => d.classList.toggle('active', i === activeIdx));
@@ -904,7 +956,7 @@ function initScene(THREE) {
 
     core.position.set(pose.x, pose.y, 0);
     core.scale.set(pose.sc * pose.sxSign, pose.sc, pose.sc);
-    // All primary rotation is scroll-driven, plus gentle pointer parallax
+
     core.rotation.y = pose.ry + mouse.x * 0.28;
     core.rotation.x = pose.rx + mouse.y * 0.14;
 
@@ -918,6 +970,7 @@ function initScene(THREE) {
       u.uTime.value = t;
       u.uStage.value = scrollS;
       u.uHoverStack.value = hoveredStack;
+      u.uHoverContact.value = hoveredContact;
       if (forcedStage === null) {
         u.uProg.value = Math.min(1, (performance.now() - pMat.userData.t0) / 2100);
       } else {
@@ -935,7 +988,7 @@ function initScene(THREE) {
     }
 
     if (neuralLineMat) {
-      // Fade synaptic line web cleanly in/out around Stage 2
+
       const w2 = smoothstep(1.45, 1.92, scrollS) * (1 - smoothstep(2.08, 2.55, scrollS));
       neuralLineMat.opacity = w2 * 0.28;
     }
